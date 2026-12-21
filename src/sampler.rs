@@ -1704,7 +1704,12 @@ fn build_apps(
         })
         .collect();
 
-    rows.sort_by(|a, b| b.cpu_s.total_cmp(&a.cpu_s));
+    rows.sort_by(|a, b| {
+        b.cpu_s
+            .total_cmp(&a.cpu_s)
+            .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+            .then_with(|| a.name.cmp(&b.name))
+    });
     rows.truncate(200);
     rows
 }
@@ -1759,7 +1764,12 @@ fn build_users(proc_list: &[ProcessInfo], sessions: &[SessionInfo]) -> Vec<UserR
         })
         .collect();
 
-    rows.sort_by(|a, b| b.cpu.total_cmp(&a.cpu));
+    rows.sort_by(|a, b| {
+        b.cpu
+            .total_cmp(&a.cpu)
+            .then_with(|| a.user.to_lowercase().cmp(&b.user.to_lowercase()))
+            .then_with(|| a.uid.cmp(&b.uid))
+    });
     rows
 }
 

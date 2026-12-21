@@ -813,7 +813,11 @@ impl ProcHarborApp {
                 "gpu" => a.gpu.total_cmp(&b.gpu),
                 _ => a.cpu.total_cmp(&b.cpu),
             };
-            if sort.asc { ord } else { ord.reverse() }
+            let primary = if sort.asc { ord } else { ord.reverse() };
+            primary
+                .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+                .then_with(|| a.name.cmp(&b.name))
+                .then_with(|| a.top_pid.cmp(&b.top_pid))
         });
         groups
     }
@@ -1156,7 +1160,8 @@ impl ProcHarborApp {
                 "cmdline" => a.cmdline.to_lowercase().cmp(&b.cmdline.to_lowercase()),
                 _ => a.pid.cmp(&b.pid),
             };
-            if sort.asc { ord } else { ord.reverse() }
+            let primary = if sort.asc { ord } else { ord.reverse() };
+            primary.then_with(|| a.pid.cmp(&b.pid))
         });
 
         if let Some(SelectedTarget::Process { pid, .. }) = &self.selected {
@@ -1368,7 +1373,10 @@ impl ProcHarborApp {
                 "mem" => a.mem.cmp(&b.mem),
                 _ => a.cpu_s.total_cmp(&b.cpu_s),
             };
-            if sort.asc { ord } else { ord.reverse() }
+            let primary = if sort.asc { ord } else { ord.reverse() };
+            primary
+                .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+                .then_with(|| a.name.cmp(&b.name))
         });
 
         TableBuilder::new(ui)
@@ -1525,7 +1533,10 @@ impl ProcHarborApp {
                     .to_lowercase()
                     .cmp(&b.entry_type.to_lowercase()),
             };
-            if sort.asc { ord } else { ord.reverse() }
+            let primary = if sort.asc { ord } else { ord.reverse() };
+            primary
+                .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+                .then_with(|| a.unit_or_file.cmp(&b.unit_or_file))
         });
 
         let mut toggled_row: Option<StartupRow> = None;
@@ -1674,7 +1685,10 @@ impl ProcHarborApp {
                 "procs" => a.procs.cmp(&b.procs),
                 _ => a.cpu.total_cmp(&b.cpu),
             };
-            if sort.asc { ord } else { ord.reverse() }
+            let primary = if sort.asc { ord } else { ord.reverse() };
+            primary
+                .then_with(|| a.user.to_lowercase().cmp(&b.user.to_lowercase()))
+                .then_with(|| a.uid.cmp(&b.uid))
         });
 
         TableBuilder::new(ui)
@@ -1817,7 +1831,10 @@ impl ProcHarborApp {
                 "scope" => a.scope.to_lowercase().cmp(&b.scope.to_lowercase()),
                 _ => a.unit.to_lowercase().cmp(&b.unit.to_lowercase()),
             };
-            if sort.asc { ord } else { ord.reverse() }
+            let primary = if sort.asc { ord } else { ord.reverse() };
+            primary
+                .then_with(|| a.unit.to_lowercase().cmp(&b.unit.to_lowercase()))
+                .then_with(|| a.scope.cmp(&b.scope))
         });
 
         TableBuilder::new(ui)
@@ -2535,7 +2552,9 @@ impl ProcHarborApp {
                                             .iter()
                                             .filter(|p| p.gpu > 0.0)
                                             .collect();
-                                        gpu_procs.sort_by(|a, b| b.gpu.total_cmp(&a.gpu));
+                                        gpu_procs.sort_by(|a, b| {
+                                            b.gpu.total_cmp(&a.gpu).then_with(|| a.pid.cmp(&b.pid))
+                                        });
                                         gpu_procs.truncate(6);
                                         if !gpu_procs.is_empty() {
                                             ui.add_space(4.0);
